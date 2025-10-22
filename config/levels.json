@@ -1,0 +1,47 @@
+{
+  "numLevels": 3,
+  "window": { "width": 768, "height": 432, "fps": 60 },
+  "default": {
+    "gravity": 0.35,
+    "flapStrength": -7.5,
+    "scrollSpeed": 2.2,
+    "pipeGap": 260,
+    "pipeSpawnInterval": 1700,
+    "pipeMinY": 160,
+    "pipeMaxY": 272,
+    "playerHeight": 48,
+    "enemyHeight": 64,
+    "enemySpawnInterval": 2500,
+    "enemySpeed": 1.6,
+    "enemyAmplitude": 18,
+    "enemyFrequency": 0.7,
+    "bgScaleMode": "cover",
+    "scoreToAdvance": 10,
+    "musicVolume": 0.6,
+    "sfxVolume": 0.8
+  },
+  "levels": {
+    "1": {
+      "scrollSpeed": 2.0,
+      "pipeGap": 300,
+      "enemySpeed": 1.4,
+      "enemySpawnInterval": 3000,
+      "scoreToAdvance": 8
+    },
+    "2": {
+      "scrollSpeed": 2.6,
+      "pipeGap": 270,
+      "enemySpeed": 1.8,
+      "enemySpawnInterval": 2400,
+      "scoreToAdvance": 12
+    },
+    "3": {
+      "scrollSpeed": 3.0,
+      "pipeGap": 240,
+      "enemySpeed": 2.0,
+      "enemySpawnInterval": 2200,
+      "scoreToAdvance": 14
+    }
+  }
+}
+

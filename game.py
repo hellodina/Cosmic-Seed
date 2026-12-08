@@ -1,5 +1,7 @@
-python main.pyimport json
+import asyncio
+import json
 import random
+import sys
 from pathlib import Path
 from typing import Dict, Optional
 
@@ -9,12 +11,20 @@ from assets import AssetManager
 from sprites import Player, Enemy, PipePair
 
 
+WEB = sys.platform == "emscripten"
 DATA_DIR = Path("data")
-DATA_DIR.mkdir(exist_ok=True)
 HIGHSCORE_FILE = DATA_DIR / "highscore.json"
+HIGHSCORE_KEY = "cosmic-seed-highscore"
 
 
 def load_highscore() -> int:
+    if WEB:
+        # In the browser the file system resets every visit; use localStorage
+        try:
+            import platform
+            return int(platform.window.localStorage.getItem(HIGHSCORE_KEY) or 0)
+        except Exception:
+            return 0
     if HIGHSCORE_FILE.exists():
         try:
             with open(HIGHSCORE_FILE, "r", encoding="utf-8") as f:
@@ -25,7 +35,15 @@ def load_highscore() -> int:
 
 
 def save_highscore(score: int) -> None:
+    if WEB:
+        try:
+            import platform
+            platform.window.localStorage.setItem(HIGHSCORE_KEY, str(int(score)))
+        except Exception:
+            pass
+        return
     try:
+        DATA_DIR.mkdir(exist_ok=True)
         with open(HIGHSCORE_FILE, "w", encoding="utf-8") as f:
             json.dump({"highscore": int(score)}, f)
     except Exception:
@@ -187,15 +205,18 @@ class Game:
             self.reset_level()
             self.state = "menu"
 
-    def run(self):
+    async def run(self):
         running = True
         while running:
+            # Hand control back to the browser once per frame (no-op on desktop)
+            await asyncio.sleep(0)
             dt_ms = self.clock.tick(self.fps)
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
                 elif event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_ESCAPE:
+                    if event.key == pygame.K_ESCAPE and not WEB:
+                        # Quitting in a browser tab just leaves a frozen canvas
                         running = False
                     if self.state == "playing" and event.key == pygame.K_SPACE:
                         self.player.flap()

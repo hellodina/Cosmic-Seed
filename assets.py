@@ -6,6 +6,10 @@ from typing import Dict, Optional
 from utils import trim_transparent_border, scale_to_height, remove_background_by_colorkey, remove_background_floodfill
 
 
+# Cleaned sprites, kept across level resets so a restart doesn't reload them
+_SPRITE_CACHE: Dict[str, pygame.Surface] = {}
+
+
 class AssetManager:
     def __init__(self, project_root: Path, level_index: int, config: Dict, window_size: tuple[int, int]):
         self.project_root = project_root
@@ -24,7 +28,19 @@ class AssetManager:
         return self._level_dir(level) / "images" / f"{name}.png"
 
     def _sound_path(self, name: str, level: Optional[int] = None) -> Path:
-        return self._level_dir(level) / "sounds" / f"{name}.mp3"
+        # .ogg works everywhere, including the browser build (mp3 does not)
+        return self._level_dir(level) / "sounds" / f"{name}.ogg"
+
+    def _load_sprite(self, name: str, clean) -> pygame.Surface:
+        # Prefer the pre-cut sprite from tools/bake_sprites.py; cutting at
+        # runtime takes seconds per image.
+        path = self._fallback_path(self._image_path, name)
+        cut = path.with_name(f"{name}.cut.png")
+        key = str(cut if cut.exists() else path)
+        if key not in _SPRITE_CACHE:
+            surf = pygame.image.load(key).convert_alpha()
+            _SPRITE_CACHE[key] = surf if cut.exists() else clean(surf)
+        return _SPRITE_CACHE[key]
 
     def _fallback_path(self, builder, name: str) -> Path:
         path = builder(name, self.level_index)
@@ -45,20 +61,14 @@ class AssetManager:
         self.images["background"] = bg
 
         # Player
-        player_path = self._fallback_path(self._image_path, "player")
-        player = pygame.image.load(str(player_path)).convert_alpha()
-        player = remove_background_by_colorkey(player, tolerance=35)
-        player = trim_transparent_border(player)
+        player = self._load_sprite("player", lambda s: trim_transparent_border(
+            remove_background_by_colorkey(s, tolerance=35)))
         player = scale_to_height(player, player_h)
         self.images["player"] = player
 
-        # Enemy
-        enemy_path = self._fallback_path(self._image_path, "enemy")
-        enemy = pygame.image.load(str(enemy_path)).convert_alpha()
-        # Use flood-fill first for complex edges, then a colorkey pass for stragglers
-        enemy = remove_background_floodfill(enemy, tolerance=45)
-        enemy = remove_background_by_colorkey(enemy, tolerance=30)
-        enemy = trim_transparent_border(enemy)
+        # Enemy: flood-fill first for complex edges, then a colorkey pass for stragglers
+        enemy = self._load_sprite("enemy", lambda s: trim_transparent_border(
+            remove_background_by_colorkey(remove_background_floodfill(s, tolerance=45), tolerance=30)))
         enemy = scale_to_height(enemy, enemy_h)
         self.images["enemy"] = enemy
 

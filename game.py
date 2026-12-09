@@ -74,6 +74,7 @@ class Game:
 
         self.font = pygame.font.SysFont("arial", 28)
         self.big_font = pygame.font.SysFont("arial", 48, bold=True)
+        self._start_btn = pygame.Rect(0, 0, 0, 0)  # set for real by _draw_menu
 
         self.reset_level()
 
@@ -83,8 +84,19 @@ class Game:
         base.update(override)
         return base
 
+    def _pause_input(self, ms: int = 600) -> None:
+        # Ignore clicks for a moment after a screen changes, so the click that
+        # started the page (or the last flap) doesn't skip the screen
+        self.input_ready_at = pygame.time.get_ticks() + ms
+
+    def _flap(self):
+        self.player.flap()
+        if "flap" in self.assets.sounds:
+            self.assets.sounds["flap"].play()
+
     def reset_level(self):
         self.state = "menu"
+        self._pause_input()
         self.score = 0
         self.elapsed_since_pipe = 0
         self.elapsed_since_enemy = 0
@@ -134,9 +146,10 @@ class Game:
         overlay.fill((0, 0, 0, 120))
         self.screen.blit(overlay, (0, 0))
         title = self.big_font.render("Cosmic Seed", True, (255, 255, 255))
-        prompt = self.font.render("Click Start to Play", True, (240, 240, 240))
+        prompt = self.font.render("Click, tap or press space to flap", True, (240, 240, 240))
         start_btn = pygame.Rect(0, 0, 200, 60)
         start_btn.center = (self.screen_w // 2, self.screen_h // 2 + 60)
+        self._start_btn = start_btn
         # Button with backdrop
         btn_bg = pygame.Surface(start_btn.size, pygame.SRCALPHA)
         btn_bg.fill((0, 0, 0, 160))
@@ -147,7 +160,7 @@ class Game:
             self.screen.blit(self.big_font.render("Cosmic Seed", True, color),
                              title.get_rect(center=(self.screen_w // 2 + dx, self.screen_h // 2 - 40 + dy)))
         for dx, dy, color in ((1,1,(0,0,0)), (0,0,(240,240,240))):
-            self.screen.blit(self.font.render("Click Start to Play", True, color),
+            self.screen.blit(self.font.render("Click, tap or press space to flap", True, color),
                              prompt.get_rect(center=(self.screen_w // 2 + dx, self.screen_h // 2 + 10 + dy)))
         btn_text = self.font.render("Start", True, (255, 255, 255))
         self.screen.blit(btn_text, btn_text.get_rect(center=start_btn.center))
@@ -211,6 +224,7 @@ class Game:
             # Hand control back to the browser once per frame (no-op on desktop)
             await asyncio.sleep(0)
             dt_ms = self.clock.tick(self.fps)
+            ready = pygame.time.get_ticks() >= self.input_ready_at
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
@@ -218,30 +232,34 @@ class Game:
                     if event.key == pygame.K_ESCAPE and not WEB:
                         # Quitting in a browser tab just leaves a frozen canvas
                         running = False
-                    if self.state == "playing" and event.key == pygame.K_SPACE:
-                        self.player.flap()
-                        if "flap" in self.assets.sounds:
-                            self.assets.sounds["flap"].play()
+                    elif self.state == "playing" and event.key == pygame.K_SPACE:
+                        self._flap()
+                    elif not ready:
+                        pass
+                    elif self.state == "menu" and event.key in (pygame.K_SPACE, pygame.K_RETURN):
+                        self.state = "playing"
+                        self._flap()
                     elif self.state == "gameover" and event.key != pygame.K_ESCAPE:
                         # Any key except ESC restarts from game over
                         self.reset_level()
                         self.state = "playing"
-                elif event.type == pygame.MOUSEBUTTONDOWN:
-                    if self.state == "menu":
-                        self.state = "playing"
+                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    # Touches arrive as left clicks too
+                    if self.state == "playing":
+                        self._flap()
+                    elif not ready:
+                        pass
+                    elif self.state == "menu":
+                        if self._start_btn.collidepoint(event.pos):
+                            self.state = "playing"
+                            self._flap()
                     elif self.state == "gameover":
-                        # Any mouse button restarts from game over
                         self.reset_level()
                         self.state = "playing"
-                elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
-                    pass
 
             if self.state == "menu":
                 self.screen.blit(self.assets.images["background"], (0, 0))
-                start_btn = self._draw_menu()
-                if pygame.mouse.get_pressed()[0]:
-                    if start_btn.collidepoint(pygame.mouse.get_pos()):
-                        self.state = "playing"
+                self._draw_menu()
                 pygame.display.flip()
                 continue
 
@@ -309,6 +327,7 @@ class Game:
         if "gameover" in self.assets.sounds:
             self.assets.sounds["gameover"].play()
         self.state = "gameover"
+        self._pause_input()
         if self.score > self.highscore:
             self.highscore = self.score
             save_highscore(self.highscore)

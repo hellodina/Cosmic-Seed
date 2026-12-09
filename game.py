@@ -64,7 +64,7 @@ class Game:
 
         pygame.init()
         pygame.mixer.init()
-        pygame.display.set_caption("Flappy Bird 2")
+        pygame.display.set_caption("Cosmic Seed")
         self.screen = pygame.display.set_mode((self.screen_w, self.screen_h))
         self.clock = pygame.time.Clock()
 
@@ -133,7 +133,7 @@ class Game:
         overlay = pygame.Surface((self.screen_w, self.screen_h), pygame.SRCALPHA)
         overlay.fill((0, 0, 0, 120))
         self.screen.blit(overlay, (0, 0))
-        title = self.big_font.render("Flappy Bird 2", True, (255, 255, 255))
+        title = self.big_font.render("Cosmic Seed", True, (255, 255, 255))
         prompt = self.font.render("Click Start to Play", True, (240, 240, 240))
         start_btn = pygame.Rect(0, 0, 200, 60)
         start_btn.center = (self.screen_w // 2, self.screen_h // 2 + 60)
@@ -144,7 +144,7 @@ class Game:
         pygame.draw.rect(self.screen, (255, 255, 255), start_btn, width=2, border_radius=12)
         # Text with subtle shadow
         for dx, dy, color in ((2, 2, (0,0,0)), (0, 0, (255,255,255))):
-            self.screen.blit(self.big_font.render("Flappy Bird 2", True, color),
+            self.screen.blit(self.big_font.render("Cosmic Seed", True, color),
                              title.get_rect(center=(self.screen_w // 2 + dx, self.screen_h // 2 - 40 + dy)))
         for dx, dy, color in ((1,1,(0,0,0)), (0,0,(240,240,240))):
             self.screen.blit(self.font.render("Click Start to Play", True, color),

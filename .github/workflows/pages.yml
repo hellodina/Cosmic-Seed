@@ -26,6 +26,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pygbag==0.9.3
+      # pygbag refuses mp3; the game loads the .ogg copies. Originals stay in the repo.
+      - run: find Cosmic-Seed/assets -name '*.mp3' -delete
       - run: python -m pygbag --build --title "Cosmic Seed" Cosmic-Seed
       - uses: actions/upload-pages-artifact@v3
         with:
